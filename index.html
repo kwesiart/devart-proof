@@ -1,0 +1,142 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Devart Proof</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      width: 320px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: none;
+    }
+    button {
+      background: #f59e0b;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    img {
+      max-width: 100%;
+      margin-top: 10px;
+      border-radius: 8px;
+    }
+    .proof {
+      margin-top: 15px;
+      text-align: left;
+      font-size: 12px;
+      word-wrap: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Devart Proof</h2>
+    <input type="file" id="fileInput" />
+    <input type="text" id="title" placeholder="Design Title" />
+    <button onclick="generateProof()">Generate Proof</button>
+    <button onclick="downloadImage()">Download Proof Image</button><img id="preview" />
+
+<div class="proof" id="proof"></div>
+
+  </div>  <script>
+    let imageData = "";
+    let generatedHash = "";
+    let generatedTitle = "";
+    let generatedTimestamp = "";
+
+    document.getElementById("fileInput").addEventListener("change", function (e) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        imageData = reader.result;
+        document.getElementById("preview").src = imageData;
+      };
+      reader.readAsDataURL(e.target.files[0]);
+    });
+
+    function generateProof() {
+      const title = document.getElementById("title").value;
+      const creator = "Devart Kreatives";
+      const timestamp = new Date().toISOString();
+
+      const rawData = imageData + title + creator + timestamp;
+      const hash = CryptoJS.SHA256(rawData).toString();
+
+      generatedHash = hash;
+      generatedTitle = title;
+      generatedTimestamp = timestamp;
+
+      document.getElementById("proof").innerHTML = `
+        <p><strong>Title:</strong> ${title}</p>
+        <p><strong>Creator:</strong> ${creator}</p>
+        <p><strong>Timestamp:</strong> ${timestamp}</p>
+        <p><strong>Proof Hash:</strong><br>${hash}</p>
+      `;
+    }
+
+    function downloadImage() {
+      if (!imageData || !generatedHash) {
+        alert("Generate proof first!");
+        return;
+      }
+
+      const img = new Image();
+      img.src = imageData;
+
+      img.onload = function () {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = img.width;
+        canvas.height = img.height + 120; // extra space for proof
+
+        // Draw original image
+        ctx.drawImage(img, 0, 0);
+
+        // Background for text
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, img.height, canvas.width, 120);
+
+        // Text styling
+        ctx.fillStyle = "#fff";
+        ctx.font = "14px Arial";
+
+        ctx.fillText(`Title: ${generatedTitle}`, 10, img.height + 20);
+        ctx.fillText(`Creator: Devart Kreatives`, 10, img.height + 40);
+        ctx.fillText(`Time: ${generatedTimestamp}`, 10, img.height + 60);
+
+        // Break hash into smaller chunks for readability
+        const hashLines = generatedHash.match(/.{1,40}/g);
+        hashLines.forEach((line, i) => {
+          ctx.fillText(line, 10, img.height + 80 + (i * 15));
+        });
+
+        // Download
+        const link = document.createElement("a");
+        link.download = "devart-proof.png";
+        link.href = canvas.toDataURL();
+        link.click();
+      };
+    }
+  </script></body>
+</html>
